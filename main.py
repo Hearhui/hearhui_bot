@@ -1,8 +1,8 @@
+import asyncio
 import os
 import random
 from datetime import datetime
 
-import anthropic
 import httpx
 from telegram import Update
 from telegram.ext import (
@@ -27,7 +27,6 @@ QUOTES = [
 ]
 
 logger = setup_logger(name="hearhui_bot", log_file="logs/bot.log")
-claude_client = anthropic.Anthropic()
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -81,14 +80,30 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_message = update.message.text
     logger.info(f"User {update.effective_user.id} sent message: {user_message[:50]}")
     try:
-        response = claude_client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=1024,
-            messages=[{"role": "user", "content": user_message}],
+        claude_path = os.environ.get("CLAUDE_PATH", "/Users/hearhui/.npm-global/bin/claude")
+        env = os.environ.copy()
+        env["HOME"] = os.path.expanduser("~")
+        env.pop("ANTHROPIC_API_KEY", None)
+        system_prompt = (
+            "You are hearhui bot, a friendly Telegram assistant. "
+            "Reply concisely. Match the language the user writes in."
         )
-        reply = response.content[0].text
+        proc = await asyncio.create_subprocess_exec(
+            claude_path, "-p", user_message,
+            "--append-system-prompt", system_prompt,
+            "--model", "haiku",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+            env=env,
+        )
+        stdout, stderr = await proc.communicate()
+        if proc.returncode == 0 and stdout.decode().strip():
+            reply = stdout.decode().strip()
+        else:
+            logger.error(f"Claude CLI failed: rc={proc.returncode} stderr={stderr.decode()}")
+            reply = "Sorry, I couldn't process your message right now."
     except Exception as e:
-        logger.error(f"Claude API error: {e}")
+        logger.error(f"Claude CLI error: {e}")
         reply = "Sorry, I couldn't process your message right now."
     await update.message.reply_text(reply)
 
