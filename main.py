@@ -3,6 +3,10 @@ import random
 from datetime import datetime
 
 import httpx
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
+
+from util.logging import setup_logger
 
 QUOTES = [
     "The only way to do great work is to love what you do. – Steve Jobs",
@@ -14,11 +18,6 @@ QUOTES = [
     "Simplicity is the ultimate sophistication. – Leonardo da Vinci",
     "Do or do not. There is no try. – Yoda",
 ]
-
-from telegram import Update
-from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
-
-from util.logging import setup_logger
 
 logger = setup_logger(name="hearhui_bot", log_file="logs/bot.log")
 
