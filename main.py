@@ -18,8 +18,15 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "Available commands:\n"
         "/start - Start the bot\n"
-        "/help - Show this help message"
+        "/help - Show this help message\n"
+        "/echo <message> - Repeat your message"
     )
+
+
+async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    logger.info(f"User {update.effective_user.id} triggered /echo")
+    text = " ".join(context.args) if context.args else "You didn't say anything!"
+    await update.message.reply_text(text)
 
 
 def main():
@@ -31,6 +38,7 @@ def main():
     app = ApplicationBuilder().token(token).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
+    app.add_handler(CommandHandler("echo", echo))
 
     logger.info("Bot started")
     app.run_polling()
