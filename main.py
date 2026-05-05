@@ -1,4 +1,5 @@
 import os
+from datetime import datetime
 
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
@@ -19,7 +20,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Available commands:\n"
         "/start - Start the bot\n"
         "/help - Show this help message\n"
-        "/echo <message> - Repeat your message"
+        "/echo <message> - Repeat your message\n"
+        "/time - Show the current time"
     )
 
 
@@ -27,6 +29,12 @@ async def echo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     logger.info(f"User {update.effective_user.id} triggered /echo")
     text = " ".join(context.args) if context.args else "You didn't say anything!"
     await update.message.reply_text(text)
+
+
+async def time_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    logger.info(f"User {update.effective_user.id} triggered /time")
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    await update.message.reply_text(f"Current time: {now}")
 
 
 def main():
@@ -39,6 +47,7 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("echo", echo))
+    app.add_handler(CommandHandler("time", time_command))
 
     logger.info("Bot started")
     app.run_polling()
