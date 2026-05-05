@@ -2,9 +2,16 @@ import os
 import random
 from datetime import datetime
 
+import anthropic
 import httpx
 from telegram import Update
-from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
+from telegram.ext import (
+    ApplicationBuilder,
+    CommandHandler,
+    ContextTypes,
+    MessageHandler,
+    filters,
+)
 
 from util.logging import setup_logger
 
@@ -20,6 +27,7 @@ QUOTES = [
 ]
 
 logger = setup_logger(name="hearhui_bot", log_file="logs/bot.log")
+claude_client = anthropic.Anthropic()
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -36,7 +44,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/echo <message> - Repeat your message\n"
         "/time - Show the current time\n"
         "/weather <city> - Show the weather\n"
-        "/quote - Show a random quote"
+        "/quote - Show a random quote\n"
+        "\nJust send any message to chat with Claude AI!"
     )
 
 
@@ -68,6 +77,22 @@ async def weather(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Could not fetch weather data.")
 
 
+async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_message = update.message.text
+    logger.info(f"User {update.effective_user.id} sent message: {user_message[:50]}")
+    try:
+        response = claude_client.messages.create(
+            model="claude-sonnet-4-20250514",
+            max_tokens=1024,
+            messages=[{"role": "user", "content": user_message}],
+        )
+        reply = response.content[0].text
+    except Exception as e:
+        logger.error(f"Claude API error: {e}")
+        reply = "Sorry, I couldn't process your message right now."
+    await update.message.reply_text(reply)
+
+
 def main():
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
@@ -81,6 +106,7 @@ def main():
     app.add_handler(CommandHandler("time", time_command))
     app.add_handler(CommandHandler("weather", weather))
     app.add_handler(CommandHandler("quote", quote))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, chat))
 
     logger.info("Bot started")
     app.run_polling()
