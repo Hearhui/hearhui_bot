@@ -18,5 +18,8 @@ logs/
 # Environment
 .env
 
+# Data
+data/
+
 # OS
 .DS_Store
